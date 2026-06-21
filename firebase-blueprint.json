@@ -1,0 +1,62 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Store user profile, earnings, streak, and referral data.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "coins": { "type": "number" },
+        "totalEarned": { "type": "number" },
+        "streak": { "type": "number" },
+        "lastLogin": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "referredBy": { "type": "string" }
+      },
+      "required": ["name", "email", "phone", "coins", "totalEarned", "streak", "referralCode"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Records coin adjustments for games, reading, and streaks.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["add", "subtract"] },
+        "reason": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["userId", "amount", "type", "reason", "timestamp"]
+    },
+    "Withdrawal": {
+      "title": "Withdrawal",
+      "description": "Stores user withdrawal requests.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["JazzCash", "EasyPaisa"] },
+        "phone": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed", "rejected"] },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["userId", "amount", "method", "phone", "status", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "The user profile document."
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Historical transactional records of coins earned or spent."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": "Withdrawal",
+      "description": "User requested payouts."
+    }
+  }
+}

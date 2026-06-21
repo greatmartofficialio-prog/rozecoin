@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUser(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 100
+        && data.phone is string && data.phone.size() > 0 && data.phone.size() <= 20
+        && data.coins is number && data.coins >= 0
+        && data.totalEarned is number && data.totalEarned >= 0
+        && data.streak is number && data.streak >= 0
+        && data.referralCode is string && data.referralCode.size() > 0;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming()) && incoming().coins <= 100;
+      allow update: if isOwner(userId) && isValidUser(incoming())
+        && incoming().email == existing().email
+        && (incoming().diff(existing()).affectedKeys().hasAny(['coins', 'totalEarned', 'streak', 'lastLogin', 'referredBy', 'phone', 'name']));
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId == request.auth.uid
+        && data.amount is number && data.amount >= -10000 && data.amount <= 5000
+        && data.type is string && (data.type == 'add' || data.type == 'subtract')
+        && data.reason is string && data.reason.size() <= 200;
+    }
+
+    match /transactions/{transactionId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidTransaction(incoming());
+    }
+
+    function isValidWithdrawal(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId == request.auth.uid
+        && data.amount is number && data.amount >= 2000
+        && data.method is string && (data.method == 'JazzCash' || data.method == 'EasyPaisa')
+        && data.phone is string && data.phone.size() > 0 && data.phone.size() <= 20
+        && data.status is string && data.status == 'pending';
+    }
+
+    match /withdrawals/{withdrawalId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidWithdrawal(incoming());
+      allow update, delete: if false;
+    }
+  }
+}
